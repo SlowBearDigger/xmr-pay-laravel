@@ -1,0 +1,25 @@
+{
+    "name": "slowbeardigger/xmr-pay-laravel",
+    "description": "Accept Monero in Laravel. Non-custodial, view-key only, no monero-wallet-rpc, no server. A thin adapter over slowbeardigger/xmr-pay.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["laravel", "monero", "xmr", "payments", "non-custodial", "cryptocurrency", "checkout"],
+    "homepage": "https://github.com/SlowBearDigger/xmr-pay-laravel",
+    "authors": [
+        { "name": "SlowBearDigger" }
+    ],
+    "require": {
+        "php": ">=8.0",
+        "slowbeardigger/xmr-pay": "^0.1",
+        "illuminate/support": "^9.0 || ^10.0 || ^11.0"
+    },
+    "autoload": {
+        "psr-4": { "XmrPay\\Laravel\\": "src/" }
+    },
+    "extra": {
+        "laravel": {
+            "providers": ["XmrPay\\Laravel\\XmrPayServiceProvider"],
+            "aliases": { "XmrPay": "XmrPay\\Laravel\\Facades\\XmrPay" }
+        }
+    }
+}
