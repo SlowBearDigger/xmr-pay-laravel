@@ -19,8 +19,8 @@ composer require slowbeardigger/xmr-pay-laravel
 php artisan vendor:publish --tag=xmr-pay-config
 ```
 
-Then set your wallet in `.env`. Only the view key is sensitive, and on stagenet the coins are
-free test XMR:
+Then set your wallet in `.env`. The view key and any node password are sensitive. Stagenet coins
+are free test XMR:
 
 ```
 XMRPAY_ADDRESS=4...your primary address...
@@ -29,6 +29,21 @@ XMRPAY_NETWORK=stagenet
 XMRPAY_NODES=http://node.monerodevs.org:38089
 XMRPAY_MIN_CONFIRMATIONS=10
 ```
+
+For authenticated nodes, use structured JSON instead of putting credentials in the URL. JSON
+takes precedence over the legacy `XMRPAY_NODES` list:
+
+```
+XMRPAY_NODES_JSON='[{"url":"https://node.example:18081","auth":"digest","username":"merchant","password":"replace-me","allow_insecure_http":false}]'
+```
+
+Supported authentication modes are `none`, `basic`, and `digest`. Authenticated plain HTTP is
+blocked unless that node sets `allow_insecure_http` to `true`; use the opt-in only for a trusted
+private network. Keep the JSON in `.env`, never in version control.
+
+Laravel resolves these values into `bootstrap/cache/config.php` after `php artisan config:cache`.
+Protect that file with the same server permissions as `.env` and clear/rebuild the cache when node
+credentials change.
 
 ## Use it
 

@@ -28,8 +28,7 @@ class XmrPayManager
     {
         if ($this->scanner === null) {
             $nodes = $this->config['nodes'] ?? [];
-            $node  = is_array($nodes) ? implode(',', $nodes) : (string) $nodes;
-            $this->scanner = new Scanner($node, $this->config['network'] ?? 'mainnet', (int) ($this->config['http_timeout'] ?? 20));
+            $this->scanner = new Scanner($nodes, $this->config['network'] ?? 'mainnet', (int) ($this->config['http_timeout'] ?? 20));
         }
         return $this->scanner;
     }

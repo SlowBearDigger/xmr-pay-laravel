@@ -1,12 +1,22 @@
 <?php
 
+$nodeJson = trim((string) env('XMRPAY_NODES_JSON', ''));
+if ($nodeJson !== '') {
+    $nodes = json_decode($nodeJson, true, 512, JSON_THROW_ON_ERROR);
+    if (! is_array($nodes)) {
+        throw new UnexpectedValueException('XMRPAY_NODES_JSON must decode to an array or node object.');
+    }
+} else {
+    $nodes = array_values(array_filter(array_map('trim', explode(',', (string) env('XMRPAY_NODES', 'http://node.monerodevs.org:38089')))));
+}
+
 return [
     // Your Monero PRIMARY address. Payments are received here (and at per-order subaddresses
     // derived from it). This is public.
     'address' => env('XMRPAY_ADDRESS', ''),
 
     // Your PRIVATE VIEW key. It lets the app READ incoming payments; it can never spend.
-    // Keep it in .env, never in version control. This is the only sensitive value.
+    // Keep it in .env, never in version control. Node passwords are sensitive too when configured.
     'view_key' => env('XMRPAY_VIEW_KEY', ''),
 
     // 'mainnet' | 'stagenet' | 'testnet'. Test on stagenet before going live.
@@ -15,7 +25,9 @@ return [
     // One or more Monero nodes to read the chain. A public node is fine to start; for serious
     // revenue run your own, or list two so a lagging node can only delay a payment, never confirm
     // it early. No monero-wallet-rpc.
-    'nodes' => array_filter(array_map('trim', explode(',', env('XMRPAY_NODES', 'http://node.monerodevs.org:38089')))),
+    // XMRPAY_NODES_JSON takes precedence and supports per-node Basic or Digest credentials.
+    // The legacy XMRPAY_NODES comma-separated URL list remains supported.
+    'nodes' => $nodes,
 
     // Confirmations required before an order is considered settled. Higher = safer against reorgs.
     'min_confirmations' => (int) env('XMRPAY_MIN_CONFIRMATIONS', 10),
