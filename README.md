@@ -1,16 +1,12 @@
 # xmr-pay for Laravel
 
-Accept Monero in a Laravel app. The money goes straight to your wallet. There is no company in
-the middle, no account to open, no fee paid to anyone, and nobody can freeze, see, or hold your
-funds but you.
+Accept Monero in a Laravel application using the
+[PHP engine](https://github.com/SlowBearDigger/xmr-pay-php). This package provides
+configuration, a service and a facade. Verification runs in PHP with a private
+view key and configured Monero nodes. It does not hold a spend key.
 
-This is a thin adapter over the [xmr-pay engine](https://github.com/SlowBearDigger/xmr-pay): a
-config file, a service, and a facade. The engine does the work in pure PHP, holding only your
-*view* key, against a Monero node you choose. No `monero-wallet-rpc`, no daemon on your box, no
-backend service.
-
-[![packagist](https://img.shields.io/packagist/v/slowbeardigger/xmr-pay-laravel?color=blue)](https://packagist.org/packages/slowbeardigger/xmr-pay-laravel)
-[![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+Requires PHP 8.0+, GMP, BCMath and a supported Laravel version from `composer.json`
+(Laravel 9, 10 or 11). Your application owns payment persistence and fulfillment.
 
 ## Install
 
@@ -23,7 +19,7 @@ Then set your wallet in `.env`. The view key and any node password are sensitive
 are free test XMR:
 
 ```
-XMRPAY_ADDRESS=4...your primary address...
+XMRPAY_ADDRESS=5...your stagenet primary address...
 XMRPAY_VIEW_KEY=...your private view key...
 XMRPAY_NETWORK=stagenet
 XMRPAY_NODES=http://node.monerodevs.org:38089
@@ -53,42 +49,55 @@ poll or run a job. The facade resolves the configured service.
 ```php
 use XmrPay\Laravel\Facades\XmrPay;
 
-// when an order is created — derive its own subaddress from your address + view key
+// when an order is created: derive its own subaddress from your address + view key
 $index   = $order->id;                                  // any unique integer per order
 $address = XmrPay::subaddressFor($index);
 $uri     = XmrPay::paymentUri($address, '0.25', "Order #{$order->id}");
 
-// store the index and the current height on the order, then render $uri as a QR
-$order->update(['xmr_index' => $index, 'xmr_from' => XmrPay::tipHeight()]);
+// Do not present a payable order until its birthday height is known and stored.
+$height = XmrPay::tipHeight();
+if ($height === null) {
+    throw new \RuntimeException('Payment node unavailable');
+}
+$order->update(['xmr_index' => $index, 'xmr_from' => $height]);
 
-// later — in a scheduled command, a queued job, or a poll route — ask if it is paid
+// later: in a scheduled command, a queued job, or a poll route: ask if it is paid
 $r = XmrPay::checkOrder($order->xmr_index, '0.25', $order->xmr_from);
 if (! empty($r['paid'])) {
     $order->markPaid();   // funds are already in your wallet
 }
 ```
 
-`checkOrder()` sums every confirmed payment to the order's subaddress, so a partial payment or a
-top-up settles once the total adds up. The scan is bounded; for a long-open order, call it again
-from the returned `scanned_to` + 1 on the next poll.
+`checkOrder()` summarizes only the bounded range scanned during that call. It does
+not retain matches between calls. Defaults limit a call to 200 blocks and eight
+seconds. Reusing the birthday rechecks that range; advancing to `scanned_to + 1`
+without retaining matches loses earlier partial payments and their confirmation updates.
+
+For long-lived orders, use `scanner()->scan_all()` with durable matches and
+checkpoints, or the shared adapter core's `Settler`. Preserve earlier payments,
+rescan recent blocks for reorganisations, and update confirmations before summing.
+The snippet above is a bounded verification example, not a complete settlement worker.
+Make `markPaid()` atomic and idempotent in your application's order store.
 
 If you would rather have the buyer paste a transaction id ("I've paid"), verify a single one:
 
 ```php
 $r = XmrPay::verifyPayment($txid, $address);
-// $r['found'], $r['commitment_ok'], $r['confirmations'], $r['amount_atomic']
+// Evidence only: compare amount and enforce confirmations, locks and replay protection.
+// A found transaction alone does not authorize fulfillment.
 ```
 
-## The truths (please read before taking real money)
+## Operational limits
 
 > **Monero is irreversible and the sender is hidden, so there are no automatic refunds.** If you
 > need to refund someone you send them XMR back by hand.
 > **You are trusting the node you point it at.** A public node is fine for tips; for real revenue
-> run your own, or list two nodes so a lagging one can only delay a payment, never confirm it early.
+> run your own or configure independent nodes. All configured nodes must answer and agree;
+> agreement is not a substitute for consensus validation.
 > **Few confirmations is fast but reversible.** Raise `XMRPAY_MIN_CONFIRMATIONS` for higher-value
 > orders. That is your risk dial.
-> **The browser is never trusted.** Release goods only after `checkOrder()`/`verifyPayment()`
-> confirmed a real payment on-chain.
+> **The browser is never trusted.** Release goods only after your server
+> applies the order's amount, confirmation, lock and replay policy to verified evidence.
 
 ## How it works
 
@@ -98,8 +107,8 @@ the RingCT amount commitment, and counts confirmations. The same engine powers
 [xmr-pay for WooCommerce](https://github.com/SlowBearDigger/xmr-pay-woocommerce); the verification is
 cross-checked against the reference Monero library on real stagenet payments.
 
-## Status
+## Validation
 
-New. The engine underneath is the same one the WooCommerce plugin runs in production, and this
-adapter is verified end to end against real stagenet payments. It has not yet seen wide Laravel
-production use. Test on stagenet first.
+Test the configured Laravel application on stagenet, including partial payments
+across scan batches, delayed confirmations and duplicate fulfillment attempts.
+Engine tests do not validate application-owned storage or release of goods.

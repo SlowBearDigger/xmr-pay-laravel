@@ -1,15 +1,14 @@
 # Contributing / local development
 
-This adapter depends on [`slowbeardigger/xmr-pay`](https://github.com/SlowBearDigger/xmr-pay). Once
-that package is on Packagist, `composer install` just works. To develop against a local checkout of
-the engine before then, point Composer at it with a path repository:
+This adapter depends on the [PHP engine](https://github.com/SlowBearDigger/xmr-pay-php).
+To test a local engine checkout, use a Composer path repository in a development copy:
 
 ```
 composer config repositories.xmrpaylocal path ../xmr-pay-php
 composer require "slowbeardigger/xmr-pay:@dev"
 ```
 
-(Do not commit that change — the published `composer.json` requires `^0.1` from Packagist.)
+(Do not commit that change: the published `composer.json` requires `^0.1.1`.)
 
 ## Tests
 
