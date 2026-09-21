@@ -1,4 +1,5 @@
 <?php
+// Expose the Laravel XMRPay facade.
 
 namespace XmrPay\Laravel\Facades;
 

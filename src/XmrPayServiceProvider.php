@@ -1,4 +1,5 @@
 <?php
+// Register XMRPay services and configuration in Laravel.
 
 namespace XmrPay\Laravel;
 
