@@ -6,7 +6,8 @@ configuration, a service and a facade. Verification runs in PHP with a private
 view key and configured Monero nodes. It does not hold a spend key.
 
 Requires PHP 8.0+, GMP, BCMath and a supported Laravel version from `composer.json`
-(Laravel 9, 10 or 11). Your application owns payment persistence and fulfillment.
+(Laravel 9 through 13). Your application owns payment persistence and fulfillment.
+For new installations, use a Laravel version covered by the [framework security support policy](https://laravel.com/docs/releases#support-policy).
 
 ## Install
 
@@ -112,3 +113,13 @@ cross-checked against the reference Monero library on real stagenet payments.
 Test the configured Laravel application on stagenet, including partial payments
 across scan batches, delayed confirmations and duplicate fulfillment attempts.
 Engine tests do not validate application-owned storage or release of goods.
+
+To check package discovery, configuration and facade bindings in an installed application:
+
+```sh
+XMRPAY_LARAVEL_APP=/path/to/app php tests/framework.test.php
+```
+
+Run it before and after `php artisan config:cache`. Laravel 12 and 13 were exercised
+with PHP 8.5, SQLite persistence and stagenet payments. Application-specific checkout,
+database locking and fulfillment still need their own validation.

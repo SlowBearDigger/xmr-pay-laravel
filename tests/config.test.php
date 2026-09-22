@@ -52,7 +52,7 @@ ok('malformed JSON fails closed', $threw);
 $package = json_decode(file_get_contents(dirname(__DIR__) . '/composer.json'), true);
 ok(
     'package requires an engine release with structured nodes',
-    ($package['require']['slowbeardigger/xmr-pay'] ?? '') === '^0.1.1',
+    ($package['require']['slowbeardigger/xmr-pay'] ?? '') === '^0.2.0',
     (string) ($package['require']['slowbeardigger/xmr-pay'] ?? '')
 );
 

@@ -8,7 +8,7 @@ composer config repositories.xmrpaylocal path ../xmr-pay-php
 composer require "slowbeardigger/xmr-pay:@dev"
 ```
 
-(Do not commit that change: the published `composer.json` requires `^0.1.1`.)
+(Do not commit that change: the published `composer.json` requires `^0.2.0`.)
 
 ## Tests
 
